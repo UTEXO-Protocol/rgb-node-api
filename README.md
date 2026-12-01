@@ -120,8 +120,8 @@ the matching `*end` call. To free them without that call, get the TXID from
 | POST | `/listassets` | List all assets |
 | POST | `/assetbalance` | Get balance for an asset |
 | POST | `/listunspents` | List unspent outputs |
-| POST | `/listtransactions` | List BTC transactions |
-| POST | `/listtransfers` | List RGB transfers; optional `asset_id` and `batch_transfer_idx` filters |
+| POST | `/listtransactions` | List BTC transactions; optional cursor pagination |
+| POST | `/listtransfers` | List RGB transfers; optional `asset_id` and `batch_transfer_idx` filters and cursor pagination |
 | POST | `/blindreceive` | Generate RGB invoice (blinded UTXO) |
 | POST | `/witnessreceive` | Generate RGB invoice paid to a new output of the sender's transaction |
 | POST | `/issueassetnia` | Issue new NIA token |
@@ -147,6 +147,20 @@ the matching `*end` call. To free them without that call, get the TXID from
 | POST | `/failtransfers` | Mark transfers as failed |
 | POST | `/refresh` | Force wallet sync |
 | POST | `/drop` | Remove wallet from memory |
+
+`/listtransfers` and `/listtransactions` stay backward compatible: without
+cursor fields they return a bare array.
+
+`/listtransfers` accepts `index_offset`, `max_transfers`, `status`,
+`created_after` and `created_before`, and returns
+`{"transfers": [...], "first_index_offset": N, "last_index_offset": M}` when any
+of them is sent. `/listtransactions` accepts `index_offset` and
+`max_transactions` with the same cursor shape and `transactions` in place of
+`transfers`.
+
+Pagination is newest-first, `index_offset` is an exclusive upper bound (0 or
+absent starts from the newest), and the max field defaults to 100. Pass
+`last_index_offset` as the next `index_offset`; stop on an empty page.
 
 ### Full-wallet build (`--features server-signing`)
 

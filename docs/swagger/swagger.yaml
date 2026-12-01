@@ -1963,15 +1963,23 @@ paths:
           schema:
             type: string
             title: Master Fingerprint
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListTransactionsRequestModel'
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Transaction'
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/Transaction'
+                  - $ref: '#/components/schemas/ListTransactionsResponse'
                 title: Response List Transaction Wallet Listtransactions Post
         '400':
           $ref: '#/components/responses/BadRequest'
@@ -2016,9 +2024,11 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Transfer'
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/Transfer'
+                  - $ref: '#/components/schemas/ListTransfersResponse'
                 title: Response List Transfers Wallet Listtransfers Post
         '400':
           $ref: '#/components/responses/BadRequest'
@@ -3257,6 +3267,68 @@ components:
         - name
       title: IssueAssetNiaRequestModel
       description: Request model for issuing assets nia.
+    ListTransactionsRequestModel:
+      type: object
+      description: >-
+        Optional cursor pagination. With no field the response stays the legacy
+        bare array.
+      properties:
+        index_offset:
+          type: integer
+          format: int64
+          title: Index Offset
+          description: >-
+            Exclusive upper bound on the transaction index. 0 or absent starts
+            from the newest transaction.
+        max_transactions:
+          type: integer
+          format: int64
+          title: Max Transactions
+          description: >-
+            Maximum number of transactions to return. Defaults to 100 when
+            pagination is requested without it.
+    ListTransactionsResponse:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+        first_index_offset:
+          type: integer
+          format: int64
+          description: Index of the newest transaction in the page, or 0 when empty.
+        last_index_offset:
+          type: integer
+          format: int64
+          description: >-
+            Index of the oldest transaction in the page, or 0 when empty. Pass
+            it as index_offset to fetch the next page.
+      required:
+        - transactions
+        - first_index_offset
+        - last_index_offset
+    ListTransfersResponse:
+      type: object
+      properties:
+        transfers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transfer'
+        first_index_offset:
+          type: integer
+          format: int64
+          description: Index of the newest transfer in the page, or 0 when empty.
+        last_index_offset:
+          type: integer
+          format: int64
+          description: >-
+            Index of the oldest transfer in the page, or 0 when empty. Pass it
+            as index_offset to fetch the next page.
+      required:
+        - transfers
+        - first_index_offset
+        - last_index_offset
     ListTransfersRequestModel:
       properties:
         asset_id:
@@ -3268,9 +3340,48 @@ components:
           format: int32
           title: Batch Transfer Idx
           description: Only transfers of this batch transfer. An unknown index returns 404.
+        index_offset:
+          type: integer
+          format: int64
+          title: Index Offset
+          description: >-
+            Exclusive upper bound on the transfer index. 0 or absent starts
+            from the newest transfer.
+        max_transfers:
+          type: integer
+          format: int64
+          title: Max Transfers
+          description: >-
+            Maximum number of transfers to return. Defaults to 100 when a
+            cursor or filter field is sent without it.
+        status:
+          type: string
+          title: Status
+          enum:
+            - Initiated
+            - WaitingCounterparty
+            - WaitingSafeHeight
+            - WaitingBroadcast
+            - WaitingConfirmations
+            - Settled
+            - Failed
+          description: Return only transfers in this status.
+        created_after:
+          type: integer
+          format: int64
+          title: Created After
+          description: Inclusive lower bound on the creation timestamp, in seconds.
+        created_before:
+          type: integer
+          format: int64
+          title: Created Before
+          description: Inclusive upper bound on the creation timestamp, in seconds.
       type: object
       title: ListTransfersRequestModel
-      description: Both filters are optional. With neither, every transfer is listed.
+      description: >-
+        Both asset filters are optional. With neither, every transfer is listed.
+        Sending any cursor or filter field returns the cursor response instead
+        of the legacy bare array.
     Media:
       properties:
         file_path:

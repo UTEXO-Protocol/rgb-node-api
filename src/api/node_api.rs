@@ -1,9 +1,11 @@
-use crate::api_core::api_errors::{ApiError, ApiErrorCode, error_with, internal_server_error};
+use crate::api_core::api_errors::{
+    ApiError, ApiErrorCode, bad_requests, error_with, internal_server_error,
+};
 use crate::wallet::*;
 use actix::fut::{Ready, ready};
 use actix_web::FromRequest;
 use actix_web::http::StatusCode;
-use actix_web::web::{Data, Json};
+use actix_web::web::{Bytes, Data, Json};
 use serde::{Deserialize, Serialize};
 
 const HEADER_XPUB_VAN: &str = "xpub-van";
@@ -188,6 +190,130 @@ pub struct ListTransfersReq {
     /// Only the transfers of this batch transfer.
     #[serde(default)]
     pub batch_transfer_idx: Option<i32>,
+    /// Pagination and filters, as in RGB-Lightning-Node PR 161. When none of
+    /// these is set the response keeps the legacy bare array.
+    #[serde(default)]
+    pub index_offset: Option<u64>,
+    #[serde(default)]
+    pub max_transfers: Option<u64>,
+    #[serde(default)]
+    pub status: Option<TransferStatusFilter>,
+    #[serde(default)]
+    pub created_after: Option<u64>,
+    #[serde(default)]
+    pub created_before: Option<u64>,
+}
+
+impl ListTransfersReq {
+    fn wants_cursor(&self) -> bool {
+        self.index_offset.is_some()
+            || self.max_transfers.is_some()
+            || self.status.is_some()
+            || self.created_after.is_some()
+            || self.created_before.is_some()
+    }
+}
+
+/// Transfer status accepted by the filter. Mirrors rgb-lib's `TransferStatus`,
+/// which the crate does not export.
+#[derive(serde::Deserialize, serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransferStatusFilter {
+    Initiated,
+    WaitingCounterparty,
+    WaitingSafeHeight,
+    WaitingBroadcast,
+    WaitingConfirmations,
+    Settled,
+    Failed,
+}
+
+impl TransferStatusFilter {
+    fn matches(self, transfer: &rgb_lib::wallet::Transfer) -> bool {
+        serde_json::to_value(self).ok() == serde_json::to_value(transfer.status).ok()
+    }
+}
+
+#[derive(serde::Serialize)]
+pub struct ListTransfersResponse {
+    pub transfers: Vec<rgb_lib::wallet::Transfer>,
+    pub first_index_offset: u64,
+    pub last_index_offset: u64,
+}
+
+/// A cursor page when pagination/filter fields are sent, the legacy bare array
+/// otherwise.
+#[derive(serde::Serialize)]
+#[serde(untagged)]
+pub enum ListTransfersPayload {
+    All(Vec<rgb_lib::wallet::Transfer>),
+    Cursor(ListTransfersResponse),
+}
+
+/// Default page size when pagination is requested without a max field.
+const DEFAULT_PAGE_SIZE: u64 = 100;
+
+fn parse_list_transactions_req(body: &Bytes) -> Result<ListTransactionsReq, ApiError> {
+    if body.iter().all(u8::is_ascii_whitespace) {
+        return Ok(ListTransactionsReq::default());
+    }
+    serde_json::from_slice(body)
+        .map_err(|err| bad_requests(&format!("invalid transaction list body: {err}")))
+}
+
+#[derive(Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListTransactionsReq {
+    /// Pagination, same cursor contract as `listtransfers`. With neither field
+    /// the response keeps the legacy bare array.
+    #[serde(default)]
+    pub index_offset: Option<u64>,
+    #[serde(default)]
+    pub max_transactions: Option<u64>,
+}
+
+impl ListTransactionsReq {
+    fn wants_cursor(&self) -> bool {
+        self.index_offset.is_some() || self.max_transactions.is_some()
+    }
+}
+
+#[derive(serde::Serialize)]
+pub struct ListTransactionsResponse {
+    pub transactions: Vec<rgb_lib::wallet::Transaction>,
+    pub first_index_offset: u64,
+    pub last_index_offset: u64,
+}
+
+#[derive(serde::Serialize)]
+#[serde(untagged)]
+pub enum ListTransactionsPayload {
+    All(Vec<rgb_lib::wallet::Transaction>),
+    Cursor(ListTransactionsResponse),
+}
+
+fn in_time_range(ts: u64, after: Option<u64>, before: Option<u64>) -> bool {
+    after.is_none_or(|a| ts >= a) && before.is_none_or(|b| ts <= b)
+}
+
+/// Newest-first cursor pagination over `(index, value)` pairs. `index_offset`
+/// is an exclusive upper bound (0 = start from the newest); returns the page
+/// plus its first (newest) and last (oldest) index, both 0 when empty.
+fn paginate_newest_first<T>(
+    mut items: Vec<(u64, T)>,
+    index_offset: u64,
+    max: Option<u64>,
+) -> (Vec<T>, u64, u64) {
+    items.sort_by_key(|(idx, _)| std::cmp::Reverse(*idx));
+    let matched = items
+        .into_iter()
+        .filter(|(idx, _)| index_offset == 0 || *idx < index_offset);
+    let page: Vec<(u64, T)> = match max {
+        Some(m) => matched.take(m as usize).collect(),
+        None => matched.collect(),
+    };
+    let first = page.first().map(|(idx, _)| *idx).unwrap_or(0);
+    let last = page.last().map(|(idx, _)| *idx).unwrap_or(0);
+    (page.into_iter().map(|(_, v)| v).collect(), first, last)
 }
 
 #[derive(serde::Deserialize)]
@@ -325,23 +451,70 @@ pub async fn list_transfers(
     ctx: Data<WalletCtx>,
     wallet_key: XWalletKey,
     req: Json<ListTransfersReq>,
-) -> Result<Json<Vec<rgb_lib::wallet::Transfer>>, ApiError> {
+) -> Result<Json<ListTransfersPayload>, ApiError> {
     let ctx = derive_wctx(&ctx, wallet_key).await?;
 
-    let list = ctx
+    let mut list = ctx
         .transfers_filtered(req.asset_id.clone(), req.batch_transfer_idx)
         .await
         .map_err(map_rgb_error)?;
-    Ok(Json(list))
+
+    let payload = if req.wants_cursor() {
+        list.retain(|t| {
+            req.status.is_none_or(|s| s.matches(t))
+                && in_time_range(t.created_at as u64, req.created_after, req.created_before)
+        });
+        let indexed = list.into_iter().map(|t| (t.idx as u64, t)).collect();
+        let (transfers, first_index_offset, last_index_offset) = paginate_newest_first(
+            indexed,
+            req.index_offset.unwrap_or(0),
+            Some(req.max_transfers.unwrap_or(DEFAULT_PAGE_SIZE)),
+        );
+        ListTransfersPayload::Cursor(ListTransfersResponse {
+            transfers,
+            first_index_offset,
+            last_index_offset,
+        })
+    } else {
+        ListTransfersPayload::All(list)
+    };
+
+    Ok(Json(payload))
 }
 
 pub async fn list_transactions(
     ctx: Data<WalletCtx>,
     wallet_key: XWalletKey,
-) -> Result<Json<Vec<rgb_lib::wallet::Transaction>>, ApiError> {
+    body: Bytes,
+) -> Result<Json<ListTransactionsPayload>, ApiError> {
+    let req = parse_list_transactions_req(&body)?;
     let ctx = derive_wctx(&ctx, wallet_key).await?;
     let list = ctx.transactions().await.map_err(map_rgb_error)?;
-    Ok(Json(list))
+
+    let payload = if req.wants_cursor() {
+        // rgb-lib lists newest first and has no stable index; assign a
+        // descending index so the cursor walks a consistent snapshot.
+        let count = list.len() as u64;
+        let indexed = list
+            .into_iter()
+            .enumerate()
+            .map(|(i, tx)| (count - i as u64, tx))
+            .collect();
+        let (transactions, first_index_offset, last_index_offset) = paginate_newest_first(
+            indexed,
+            req.index_offset.unwrap_or(0),
+            Some(req.max_transactions.unwrap_or(DEFAULT_PAGE_SIZE)),
+        );
+        ListTransactionsPayload::Cursor(ListTransactionsResponse {
+            transactions,
+            first_index_offset,
+            last_index_offset,
+        })
+    } else {
+        ListTransactionsPayload::All(list)
+    };
+
+    Ok(Json(payload))
 }
 
 pub async fn fail_transfers(
@@ -864,5 +1037,172 @@ mod tests {
         assert_eq!(err.http_code, StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(err.code, ApiErrorCode::InternalError as u16);
         assert!(!err.message.contains("disk full"));
+    }
+
+    #[test]
+    fn list_transfers_reads_cursor_fields() {
+        let req: ListTransfersReq = serde_json::from_value(serde_json::json!({
+            "index_offset": 7,
+            "max_transfers": 2,
+            "status": "Settled",
+            "created_after": 100,
+            "created_before": 200
+        }))
+        .unwrap();
+        assert!(req.wants_cursor());
+        assert_eq!(req.index_offset, Some(7));
+        assert_eq!(req.max_transfers, Some(2));
+        assert_eq!(req.status, Some(TransferStatusFilter::Settled));
+        assert_eq!(req.created_after, Some(100));
+        assert_eq!(req.created_before, Some(200));
+
+        let bad = serde_json::from_value::<ListTransfersReq>(serde_json::json!({
+            "status": "NotAStatus"
+        }));
+        assert!(bad.is_err());
+    }
+
+    #[test]
+    fn list_transfers_without_cursor_fields_keeps_legacy_shape() {
+        for body in [
+            serde_json::json!({}),
+            serde_json::json!({"asset_id": "rgb1xyz"}),
+            serde_json::json!({"batch_transfer_idx": 1}),
+        ] {
+            let req: ListTransfersReq = serde_json::from_value(body).unwrap();
+            assert!(!req.wants_cursor());
+        }
+    }
+
+    #[test]
+    fn transfer_payload_is_bare_array_without_cursor() {
+        let payload = ListTransfersPayload::All(vec![]);
+        assert_eq!(
+            serde_json::to_value(payload).unwrap(),
+            serde_json::json!([])
+        );
+    }
+
+    #[test]
+    fn transfer_payload_reports_cursor_edges() {
+        let payload = ListTransfersPayload::Cursor(ListTransfersResponse {
+            transfers: vec![],
+            first_index_offset: 0,
+            last_index_offset: 0,
+        });
+        assert_eq!(
+            serde_json::to_value(payload).unwrap(),
+            serde_json::json!({
+                "transfers": [],
+                "first_index_offset": 0,
+                "last_index_offset": 0
+            })
+        );
+    }
+
+    #[test]
+    fn time_range_bounds_are_inclusive_and_open_ended() {
+        assert!(in_time_range(50, None, None));
+        assert!(in_time_range(50, Some(50), Some(50)));
+        assert!(!in_time_range(49, Some(50), None));
+        assert!(!in_time_range(51, None, Some(50)));
+        assert!(in_time_range(50, Some(40), Some(60)));
+    }
+
+    #[test]
+    fn no_max_returns_every_match_newest_first() {
+        let items = vec![(1u64, "a"), (3, "c"), (2, "b")];
+        let (page, first, last) = paginate_newest_first(items, 0, None);
+        assert_eq!(page, vec!["c", "b", "a"]);
+        assert_eq!((first, last), (3, 1));
+    }
+
+    #[test]
+    fn index_offset_is_an_exclusive_upper_bound() {
+        let items = vec![(1u64, "a"), (2, "b"), (3, "c"), (4, "d")];
+        let (page, first, last) = paginate_newest_first(items, 3, None);
+        assert_eq!(page, vec!["b", "a"]);
+        assert_eq!((first, last), (2, 1));
+    }
+
+    #[test]
+    fn max_caps_the_page_and_reports_its_edges() {
+        let items = vec![(1u64, "a"), (2, "b"), (3, "c"), (4, "d")];
+        let (page, first, last) = paginate_newest_first(items, 0, Some(2));
+        assert_eq!(page, vec!["d", "c"]);
+        assert_eq!((first, last), (4, 3));
+    }
+
+    #[test]
+    fn max_zero_returns_an_empty_page() {
+        let items = vec![(1u64, "a"), (2, "b")];
+        let (page, first, last) = paginate_newest_first(items, 0, Some(0));
+        assert!(page.is_empty());
+        assert_eq!((first, last), (0, 0));
+    }
+
+    #[test]
+    fn empty_input_reports_zero_edges() {
+        let (page, first, last) = paginate_newest_first::<&str>(vec![], 0, None);
+        assert!(page.is_empty());
+        assert_eq!((first, last), (0, 0));
+    }
+
+    #[test]
+    fn list_transactions_reads_cursor_fields() {
+        let req: ListTransactionsReq =
+            serde_json::from_value(serde_json::json!({"index_offset": 4, "max_transactions": 2}))
+                .unwrap();
+        assert!(req.wants_cursor());
+        assert_eq!(req.index_offset, Some(4));
+        assert_eq!(req.max_transactions, Some(2));
+
+        let bad = serde_json::from_value::<ListTransactionsReq>(
+            serde_json::json!({"max_transaction": 2}),
+        );
+        assert!(bad.is_err());
+    }
+
+    #[test]
+    fn list_transactions_body_is_optional_and_legacy_by_default() {
+        for body in [
+            Bytes::new(),
+            Bytes::from_static(b"   \n"),
+            Bytes::from_static(b"{}"),
+        ] {
+            assert!(!parse_list_transactions_req(&body).unwrap().wants_cursor());
+        }
+        assert!(
+            parse_list_transactions_req(&Bytes::from_static(br#"{"max_transactions":2}"#))
+                .unwrap()
+                .wants_cursor()
+        );
+        assert!(parse_list_transactions_req(&Bytes::from_static(b"not json")).is_err());
+    }
+
+    #[test]
+    fn transaction_payload_is_bare_array_without_cursor() {
+        let payload = ListTransactionsPayload::All(vec![]);
+        assert_eq!(
+            serde_json::to_value(payload).unwrap(),
+            serde_json::json!([])
+        );
+    }
+
+    #[test]
+    fn transaction_payload_reports_cursor_edges() {
+        let payload = ListTransactionsPayload::Cursor(ListTransactionsResponse {
+            transactions: vec![],
+            first_index_offset: 0,
+            last_index_offset: 0,
+        });
+        assert_eq!(
+            serde_json::to_value(payload).unwrap(),
+            serde_json::json!({
+                "transactions": [],
+                "first_index_offset": 0,
+                "last_index_offset": 0
+            })
+        );
     }
 }
