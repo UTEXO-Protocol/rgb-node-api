@@ -41,6 +41,13 @@ All notable changes to this project are documented here. The format follows
   checked before any body is read and never logged.
 - `/wallet/listtransfers` takes optional `asset_id` and `batch_transfer_idx`. Unknown
   fields are rejected.
+- `/wallet/listtransfers` accepts optional `index_offset`, `max_transfers`,
+  `status`, `created_after` and `created_before` for cursor pagination and
+  filtering, as in RGB-Lightning-Node PR 161. `/wallet/listtransactions` accepts
+  optional `index_offset` and `max_transactions` with the same cursor logic.
+  Without those fields the response stays a bare array; with them it is
+  `{transfers|transactions, first_index_offset, last_index_offset}`. The max
+  field defaults to 100. Existing calls are unchanged.
 - `/wallet/decodeinvoice` decodes an RGB invoice without wallet headers.
 - `/wallet/getreceivedmint` returns checked mint details, including the EVM lock ID.
 - `/wallet/issueassetbfa`, `/wallet/mintbegin` and `/wallet/mintend` expose BFA issuance

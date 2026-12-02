@@ -351,6 +351,30 @@ mod tests {
     }
 
     #[actix_web::test]
+    async fn list_transactions_rejects_invalid_body() {
+        let tasks = TaskTracker::new();
+        let ctx = WalletCtx::new(Config::default(), &tasks);
+        let app = test::init_service(
+            App::new()
+                .app_data(JsonConfig::default().error_handler(|err, _| ApiError::from(err).into()))
+                .service(WalletSrv { ctx: ctx.clone() }.service()),
+        )
+        .await;
+        let req = test::TestRequest::post()
+            .uri("/wallet/listtransactions")
+            .insert_header(("xpub-van", "x"))
+            .insert_header(("xpub-col", "x"))
+            .insert_header(("master-fingerprint", "x"))
+            .set_payload("not json")
+            .to_request();
+        let res = test::call_service(&app, req).await;
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+        ctx.stop().await.unwrap();
+        tasks.close();
+        tasks.wait().await;
+    }
+
+    #[actix_web::test]
     async fn decode_invoice_rejects_invalid_input() {
         let tasks = TaskTracker::new();
         let ctx = WalletCtx::new(Config::default(), &tasks);
