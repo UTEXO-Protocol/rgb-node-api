@@ -152,11 +152,18 @@ the matching `*end` call. To free them without that call, get the TXID from
 cursor fields they return a bare array.
 
 `/listtransfers` accepts `index_offset`, `max_transfers`, `status`,
-`created_after` and `created_before`, and returns
-`{"transfers": [...], "first_index_offset": N, "last_index_offset": M}` when any
-of them is sent. `/listtransactions` accepts `index_offset` and
-`max_transactions` with the same cursor shape and `transactions` in place of
-`transfers`.
+`created_after`, `created_before` and `txid`. `/listtransactions` accepts
+`txid`, `index_offset` and `max_transactions`.
+
+Without pagination or filter fields they return a bare array, including when
+only `txid` (and `asset_id`) is sent. Sending `index_offset`, a max field,
+`status`, `created_after` or `created_before` returns the cursor object:
+`{"transfers": [...], "first_index_offset": N, "last_index_offset": M}`, or the
+same shape with `transactions` for `/listtransactions`.
+
+`txid` returns only the transfers anchored by that on-chain transaction. It
+combines with `asset_id` as an intersection and cannot be sent with
+`batch_transfer_idx`. An unknown txid returns an empty result.
 
 Pagination is newest-first, `index_offset` is an exclusive upper bound (0 or
 absent starts from the newest), and the max field defaults to 100. Pass

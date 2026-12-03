@@ -142,11 +142,13 @@ impl WalletCtx {
         &self,
         asset_id: Option<String>,
         batch_transfer_idx: Option<i32>,
+        txid: Option<String>,
     ) -> Result<Vec<rgb_lib::wallet::Transfer>, rgb_lib::Error> {
         let (resp, recv) = oneshot::channel();
         let cmd = WalletCmd::TransfersFiltered {
             asset_id,
             batch_transfer_idx,
+            txid,
             resp,
         };
         self.send_cmd(cmd, recv).await

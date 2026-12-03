@@ -83,6 +83,7 @@ pub(crate) enum WalletCmd {
     TransfersFiltered {
         asset_id: Option<String>,
         batch_transfer_idx: Option<i32>,
+        txid: Option<String>,
         resp: ResultChan<Vec<wallet::Transfer>>,
     },
     TransfersByRecipient {
@@ -533,15 +534,19 @@ fn handle_wallet_cmd(wallet_state: Arc<Mutex<RgbWalletState>>, id: String, cmd: 
         WalletCmd::TransfersFiltered {
             asset_id,
             batch_transfer_idx,
+            txid,
             resp,
         } => {
             let filter = match &asset_id {
                 Some(asset_id) => wallet::AssetFilter::Id(asset_id.clone()),
                 None => wallet::AssetFilter::AnyOrNone,
             };
-            let scope = match batch_transfer_idx {
-                Some(idx) => wallet::TransferScope::BatchTransfer(idx),
-                None => wallet::TransferScope::All,
+            let scope = match txid {
+                Some(ref txid) => wallet::TransferScope::Txid(txid.clone()),
+                None => match batch_transfer_idx {
+                    Some(idx) => wallet::TransferScope::BatchTransfer(idx),
+                    None => wallet::TransferScope::All,
+                },
             };
             match wallet_state
                 .lock()
@@ -553,7 +558,7 @@ fn handle_wallet_cmd(wallet_state: Arc<Mutex<RgbWalletState>>, id: String, cmd: 
                 Err(err) => {
                     log_rgb_err!(
                         err,
-                        "list transfers: wid={id} asset={asset_id:?} batch={batch_transfer_idx:?} error={:?}",
+                        "list transfers: wid={id} asset={asset_id:?} batch={batch_transfer_idx:?} txid={txid:?} error={:?}",
                         err
                     );
                     resp.send(Err(err)).is_ok()

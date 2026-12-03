@@ -351,6 +351,33 @@ mod tests {
     }
 
     #[actix_web::test]
+    async fn list_transfers_rejects_txid_with_batch_index() {
+        let tasks = TaskTracker::new();
+        let ctx = WalletCtx::new(Config::default(), &tasks);
+        let app = test::init_service(
+            App::new()
+                .app_data(JsonConfig::default().error_handler(|err, _| ApiError::from(err).into()))
+                .service(WalletSrv { ctx: ctx.clone() }.service()),
+        )
+        .await;
+        let req = test::TestRequest::post()
+            .uri("/wallet/listtransfers")
+            .insert_header(("xpub-van", "x"))
+            .insert_header(("xpub-col", "x"))
+            .insert_header(("master-fingerprint", "x"))
+            .set_json(json!({
+                "txid": "ab".repeat(32),
+                "batch_transfer_idx": 1
+            }))
+            .to_request();
+        let res = test::call_service(&app, req).await;
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+        ctx.stop().await.unwrap();
+        tasks.close();
+        tasks.wait().await;
+    }
+
+    #[actix_web::test]
     async fn list_transactions_rejects_invalid_body() {
         let tasks = TaskTracker::new();
         let ctx = WalletCtx::new(Config::default(), &tasks);
