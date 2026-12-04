@@ -17,7 +17,6 @@ rgb-lib = { git = "https://github.com/RGB-Tools/rgb-lib", branch = "master", def
 [dependencies]
 actix = "0.13.5"
 actix-cors = "0.7.0"
-actix-files = "0.7.5"
 actix-web = "4.20.0"
 actix-web-prom = { version = "0.10.0", features = ["process"] }
 anyhow = "1.0.81"

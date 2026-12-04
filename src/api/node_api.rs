@@ -190,6 +190,10 @@ pub struct ListTransfersReq {
     /// Only the transfers of this batch transfer.
     #[serde(default)]
     pub batch_transfer_idx: Option<i32>,
+    /// Only the transfers anchored by this on-chain transaction. Combines
+    /// with `asset_id` as an intersection; not with `batch_transfer_idx`.
+    #[serde(default)]
+    pub txid: Option<String>,
     /// Pagination and filters, as in RGB-Lightning-Node PR 161. When none of
     /// these is set the response keeps the legacy bare array.
     #[serde(default)]
@@ -260,11 +264,23 @@ fn parse_list_transactions_req(body: &Bytes) -> Result<ListTransactionsReq, ApiE
         .map_err(|err| bad_requests(&format!("invalid transaction list body: {err}")))
 }
 
+fn filter_transactions_by_txid(
+    list: Vec<rgb_lib::wallet::Transaction>,
+    txid: Option<&str>,
+) -> Vec<rgb_lib::wallet::Transaction> {
+    match txid {
+        Some(txid) => list.into_iter().filter(|tx| tx.txid == txid).collect(),
+        None => list,
+    }
+}
+
 #[derive(Default, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ListTransactionsReq {
-    /// Pagination, same cursor contract as `listtransfers`. With neither field
-    /// the response keeps the legacy bare array.
+    /// Pagination, same cursor contract as `listtransfers`. With no field the
+    /// response keeps the legacy bare array.
+    #[serde(default)]
+    pub txid: Option<String>,
     #[serde(default)]
     pub index_offset: Option<u64>,
     #[serde(default)]
@@ -452,10 +468,20 @@ pub async fn list_transfers(
     wallet_key: XWalletKey,
     req: Json<ListTransfersReq>,
 ) -> Result<Json<ListTransfersPayload>, ApiError> {
+    if req.txid.is_some() && req.batch_transfer_idx.is_some() {
+        return Err(bad_requests(
+            "txid and batch_transfer_idx select different scopes; send only one",
+        ));
+    }
+
     let ctx = derive_wctx(&ctx, wallet_key).await?;
 
     let mut list = ctx
-        .transfers_filtered(req.asset_id.clone(), req.batch_transfer_idx)
+        .transfers_filtered(
+            req.asset_id.clone(),
+            req.batch_transfer_idx,
+            req.txid.clone(),
+        )
         .await
         .map_err(map_rgb_error)?;
 
@@ -490,6 +516,7 @@ pub async fn list_transactions(
     let req = parse_list_transactions_req(&body)?;
     let ctx = derive_wctx(&ctx, wallet_key).await?;
     let list = ctx.transactions().await.map_err(map_rgb_error)?;
+    let list = filter_transactions_by_txid(list, req.txid.as_deref());
 
     let payload = if req.wants_cursor() {
         // rgb-lib lists newest first and has no stable index; assign a
@@ -1063,6 +1090,22 @@ mod tests {
     }
 
     #[test]
+    fn list_transfers_reads_txid_filter() {
+        let txid = "ab".repeat(32);
+        let req: ListTransfersReq =
+            serde_json::from_value(serde_json::json!({ "txid": txid.clone() })).unwrap();
+        assert!(!req.wants_cursor());
+        assert_eq!(req.txid.as_deref(), Some(txid.as_str()));
+
+        let req: ListTransfersReq = serde_json::from_value(serde_json::json!({
+            "txid": txid.clone(),
+            "max_transfers": 1
+        }))
+        .unwrap();
+        assert!(req.wants_cursor());
+    }
+
+    #[test]
     fn list_transfers_without_cursor_fields_keeps_legacy_shape() {
         for body in [
             serde_json::json!({}),
@@ -1150,10 +1193,15 @@ mod tests {
 
     #[test]
     fn list_transactions_reads_cursor_fields() {
-        let req: ListTransactionsReq =
-            serde_json::from_value(serde_json::json!({"index_offset": 4, "max_transactions": 2}))
-                .unwrap();
+        let txid = "ab".repeat(32);
+        let req: ListTransactionsReq = serde_json::from_value(serde_json::json!({
+            "txid": txid.clone(),
+            "index_offset": 4,
+            "max_transactions": 2
+        }))
+        .unwrap();
         assert!(req.wants_cursor());
+        assert_eq!(req.txid.as_deref(), Some(txid.as_str()));
         assert_eq!(req.index_offset, Some(4));
         assert_eq!(req.max_transactions, Some(2));
 
@@ -1161,6 +1209,28 @@ mod tests {
             serde_json::json!({"max_transaction": 2}),
         );
         assert!(bad.is_err());
+    }
+
+    #[test]
+    fn transactions_are_filtered_by_txid_before_paging() {
+        let tx = |txid: &str| rgb_lib::wallet::Transaction {
+            transaction_type: rgb_lib::wallet::TransactionType::Incoming,
+            txid: txid.to_string(),
+            received: 1,
+            sent: 0,
+            fee: 0,
+            confirmation_time: None,
+        };
+        let list = || vec![tx("aa"), tx("bb")];
+
+        let all = filter_transactions_by_txid(list(), None);
+        assert_eq!(all.len(), 2);
+
+        let only = filter_transactions_by_txid(list(), Some("aa"));
+        assert_eq!(only.len(), 1);
+        assert_eq!(only[0].txid, "aa");
+
+        assert!(filter_transactions_by_txid(list(), Some("cc")).is_empty());
     }
 
     #[test]
@@ -1176,6 +1246,18 @@ mod tests {
             parse_list_transactions_req(&Bytes::from_static(br#"{"max_transactions":2}"#))
                 .unwrap()
                 .wants_cursor()
+        );
+        assert!(
+            !parse_list_transactions_req(&Bytes::from_static(br#"{"txid":"ab"}"#))
+                .unwrap()
+                .wants_cursor()
+        );
+        assert!(
+            parse_list_transactions_req(&Bytes::from_static(
+                br#"{"txid":"ab","max_transactions":2}"#
+            ))
+            .unwrap()
+            .wants_cursor()
         );
         assert!(parse_list_transactions_req(&Bytes::from_static(b"not json")).is_err());
     }

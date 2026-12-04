@@ -48,6 +48,12 @@ All notable changes to this project are documented here. The format follows
   Without those fields the response stays a bare array; with them it is
   `{transfers|transactions, first_index_offset, last_index_offset}`. The max
   field defaults to 100. Existing calls are unchanged.
+- `/wallet/listtransfers` and `/wallet/listtransactions` accept optional `txid`
+  to return only the records anchored by that on-chain transaction. On
+  transfers it combines with `asset_id` as an intersection and cannot be sent
+  with `batch_transfer_idx`. An unknown txid returns an empty result. `txid`
+  alone keeps the bare-array response; cursor or status/time fields switch to
+  the cursor object.
 - `/wallet/decodeinvoice` decodes an RGB invoice without wallet headers.
 - `/wallet/getreceivedmint` returns checked mint details, including the EVM lock ID.
 - `/wallet/issueassetbfa`, `/wallet/mintbegin` and `/wallet/mintend` expose BFA issuance
