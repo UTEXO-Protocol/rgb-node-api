@@ -129,9 +129,11 @@ pub fn classify(err: &Error) -> ErrorClass {
         | Error::ProxyTooManyMedia
         | Error::ProxyTxAlreadyReleased
         | Error::RecipientIDAlreadyUsed
+        | Error::SendCancelled
         | Error::SignedTxCleared
         | Error::TransferIDDeleted
         | Error::TransferIDInUse
+        | Error::WalletAlreadyOpen { .. }
         | Error::WalletDirAlreadyExists { .. }
         | Error::WalletSettingMismatch { .. } => ErrorClass::Conflict,
 
@@ -174,6 +176,7 @@ pub fn classify(err: &Error) -> ErrorClass {
         | Error::InexistentWalletManifest { .. }
         | Error::Internal { .. }
         | Error::IO { .. }
+        | Error::WalletRestoreIncomplete { .. }
         | Error::MultisigCannotMarkOperationProcessed { .. }
         | Error::MultisigCannotRespondToOperation { .. }
         | Error::MultisigUnexpectedData { .. }
@@ -189,7 +192,8 @@ pub fn classify(err: &Error) -> ErrorClass {
         | Error::InvalidProxyAuthSignature => ErrorClass::Internal,
 
         // -- everything else is invalid request data -------------------------
-        Error::BitcoinNetworkMismatch
+        Error::AssetIdMismatch { .. }
+        | Error::BitcoinNetworkMismatch
         | Error::CannotLinkToItself
         | Error::ConsignmentRejected { .. }
         | Error::ConsignmentValidationFailed { .. }
@@ -244,6 +248,7 @@ pub fn classify(err: &Error) -> ErrorClass {
         | Error::NoKeysSupplied
         | Error::NoMaxAllocationsPerUtxo
         | Error::NoMintRights
+        | Error::NoReceiveAmount
         | Error::OffchainTxidNotFound { .. }
         | Error::OutputBelowDustLimit
         | Error::TooHighInflationAmounts

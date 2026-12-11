@@ -12,7 +12,7 @@ resolver = "3"
 # different revisions — the wallet descriptors they derive must match exactly
 # or client-side signatures will not validate server-side.
 [workspace.dependencies]
-rgb-lib = { git = "https://github.com/RGB-Tools/rgb-lib", branch = "master", default-features = false, features = ["electrum", "esplora"] }
+rgb-lib = { version = "=0.3.0-beta.8", default-features = false, features = ["electrum", "esplora"] }
 
 [dependencies]
 actix = "0.13.5"

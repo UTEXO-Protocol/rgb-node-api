@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 
 use rgb_lib::wallet::{
     Balance, BtcBalance, DatabaseType, IndexerConfig, IndexerProtocol, Online, OnlineOptions,
@@ -8,6 +8,7 @@ use rgb_lib::wallet::{
 
 use super::Config;
 use super::ReceiveKind;
+use super::models::ReceiveReq;
 
 fn unix_now() -> u64 {
     std::time::SystemTime::now()
@@ -39,8 +40,7 @@ pub struct RgbWalletState {
     pub wallet: Wallet,
     pub wallet_online: Online,
 
-    proxy_host: BTreeSet<String>,
-    /// Our own proxy, where recipients post their ACK when we send.
+    /// Our proxy: the ACK target when we send, and the endpoint our invoices advertise.
     pub sender_proxy: Option<String>,
 }
 
@@ -107,8 +107,8 @@ impl RgbWalletState {
                 data_dir,
                 bitcoin_network: config.net(),
                 database_type: DatabaseType::Sqlite,
-                address_reuse_vanilla: false,
-                address_reuse_colored_auto: false,
+                address_reuse_vanilla: config.address_reuse_vanilla,
+                address_reuse_colored_auto: config.address_reuse_colored_auto,
                 max_allocations_per_utxo: max_allocations_per_utxo.unwrap_or(5),
                 supported_schemas: config.supported_schemas()?,
                 allow_reckless_schemas: false,
@@ -132,7 +132,6 @@ impl RgbWalletState {
             wallet,
             wallet_online: online,
             read_only,
-            proxy_host: config.proxy_address.iter().cloned().collect(),
             sender_proxy: config.proxy_address.first().cloned(),
             master_xpub,
         })
@@ -141,12 +140,11 @@ impl RgbWalletState {
     pub fn receive_token(
         &mut self,
         kind: ReceiveKind,
-        asset_id: Option<String>,
-        assigment: rgb_lib::Assignment,
-        duration_seconds: u32,
-        min_confirmations: u8,
+        req: &ReceiveReq,
     ) -> Result<ReceiveData, rgb_lib::Error> {
-        let transport_endpoints = self.proxy_host.iter().cloned().collect();
+        let duration_seconds = req.duration_seconds();
+        // rgb-lib takes one endpoint: each proxy enforces the quota on its own.
+        let transport_endpoints: Vec<String> = self.sender_proxy.iter().cloned().collect();
 
         // The API takes a duration, rgb-lib wants an absolute unix timestamp:
         // passing the duration through unchanged lands in 1970 and rgb-lib
@@ -159,23 +157,25 @@ impl RgbWalletState {
         let rd = match kind {
             ReceiveKind::Blind => self.wallet.blind_receive(
                 Some(self.wallet_online),
-                asset_id,
-                assigment,
+                req.asset_id.clone(),
+                req.assignment.clone(),
+                req.receive_amount_policy,
                 expiration_timestamp,
                 transport_endpoints,
-                min_confirmations,
+                req.min_confirmations,
                 None,
-                None,
+                req.quota,
             )?,
             ReceiveKind::Witness => self.wallet.witness_receive(
                 Some(self.wallet_online),
-                asset_id,
-                assigment,
+                req.asset_id.clone(),
+                req.assignment.clone(),
+                req.receive_amount_policy,
                 expiration_timestamp,
                 transport_endpoints,
-                min_confirmations,
+                req.min_confirmations,
                 None,
-                None,
+                req.quota,
                 None,
             )?,
         };

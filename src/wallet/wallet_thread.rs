@@ -683,14 +683,7 @@ fn handle_wallet_cmd(wallet_state: Arc<Mutex<RgbWalletState>>, id: String, cmd: 
             }
         }
         WalletCmd::Receive { kind, req, resp } => {
-            let duration_seconds = req.duration_seconds();
-            match wallet_state.lock().unwrap().receive_token(
-                kind,
-                req.asset_id,
-                req.assignment,
-                duration_seconds,
-                req.min_confirmations,
-            ) {
+            match wallet_state.lock().unwrap().receive_token(kind, &req) {
                 Ok(val) => resp.send(Ok(val)).is_ok(),
                 Err(err) => {
                     log_rgb_err!(err, "receive: wid={id} kind={kind:?} error={:?}", err);

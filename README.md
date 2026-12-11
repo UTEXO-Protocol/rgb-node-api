@@ -70,6 +70,12 @@ proxy_address = ["rpc://127.0.0.1:3000/json-rpc"]
 # never expose it publicly. Callers must send the token in `x-signing-token`.
 # allow_server_signing = true
 # server_signing_token = "at-least-16-random-characters"
+# Opt-in address reuse: one address for everything instead of a new one per
+# payment. Faster sync, simpler reconciliation, but it links on-chain activity.
+# Fixed in the wallet manifest at creation: set it before the wallet's first
+# call and keep it stable.
+# address_reuse_vanilla = false
+# address_reuse_colored_auto = false
 ```
 
 For BFA, all four `eth_*` fields are required. Choose the mint lock bounds for
@@ -84,7 +90,7 @@ headers.
 ## API Reference
 
 Swagger UI is available at `/_swagger`; the OpenAPI specification is at
-`/_swagger/swagger.yaml`. The API and signing CLI use rgb-lib `bfa.8`.
+`/_swagger/swagger.yaml`. The API and signing CLI use rgb-lib `0.3.0-beta.8`.
 
 ### System
 
@@ -168,6 +174,44 @@ combines with `asset_id` as an intersection and cannot be sent with
 Pagination is newest-first, `index_offset` is an exclusive upper bound (0 or
 absent starts from the newest), and the max field defaults to 100. Pass
 `last_index_offset` as the next `index_offset`; stop on an empty page.
+
+### Receive amount policy
+
+`/wallet/blindreceive` and `/wallet/witnessreceive` accept `receive_amount_policy`:
+
+| Value | Accepts | Needs an amount in `assignment` |
+|-------|---------|---------------------------------|
+| `Whatever` (default) | any amount | no |
+| `Exact` | only the invoiced amount | yes |
+| `AtLeast` | the invoiced amount or more | yes |
+
+`Whatever` keeps the behaviour before the policy existed, so a request without
+the field is unchanged. A transfer the policy refuses is failed, not credited.
+A mint is always checked as `Exact`, and a donation is never amount-checked.
+`Exact` or `AtLeast` with no amount in the invoice return `400 NoReceiveAmount`.
+
+### Reusable invoices
+
+`/wallet/blindreceive` and `/wallet/witnessreceive` accept `quota`: the number
+of transfers the invoice can receive. Omitted, `null` or 1 is a single-use
+invoice, as before. More makes it reusable, so one invoice works as a standing
+deposit: each payment gets its own transfer. The blinded UTXO keeps room for
+the payments the invoice can still receive and cannot be spent until a transfer
+posted before the invoice expiration can no longer be downloaded. rgb-lib
+requires transport endpoints for a reusable invoice; this node always lists its
+own proxy, and rgb-lib accepts one endpoint per invoice.
+
+Address reuse (opt-in), in the `[wallet]` config section:
+```toml
+address_reuse_vanilla = true        # get_address and BTC change use the first vanilla address
+address_reuse_colored_auto = true   # create_utxos and RGB change use the first colored address
+```
+
+Reuse gives faster sync and simpler reconciliation, but it links the wallet's
+on-chain activity, so it costs privacy. rgb-lib records both settings in the
+wallet manifest when the wallet is created: set them before that wallet's first
+call, and keep them stable, because opening the wallet with a different value
+fails. Existing wallets keep deriving a new address.
 
 ### Full-wallet build (`--features server-signing`)
 
