@@ -86,14 +86,35 @@ All notable changes to this project are documented here. The format follows
   `burn_reason`.
 - `/wallet/getconsignment` returns the hex consignment of a send, burn or link by
   `asset_id` and `txid`.
+- `/wallet/blindreceive` and `/wallet/witnessreceive` accept optional `quota`,
+  the number of transfers the invoice can receive. Omitted, `null` or 1 is a
+  single-use invoice; more makes it reusable, so one invoice works as a
+  standing deposit and each payment gets its own transfer.
+- `/wallet/blindreceive` and `/wallet/witnessreceive` accept optional
+  `receive_amount_policy`: `Whatever` (default, any amount, as before), `Exact`
+  or `AtLeast`. A refused transfer is failed and not credited. `Exact` and
+  `AtLeast` need a non-zero amount in `assignment`.
+- Opt-in address reuse: `address_reuse_vanilla` and `address_reuse_colored_auto`
+  in `[wallet]` make `get_address`, `create_utxos` and the change of the RGB
+  operations reuse the first address. Off by default; rgb-lib records the
+  settings in the wallet manifest when the wallet is created, so set them before
+  that wallet's first call and keep them stable. Reuse links on-chain activity
+  and costs privacy.
 
 ### Changed
 
 - Responses follow the pinned rgb-lib models: `listassets` has a `bfa` group,
   transfers can be `WaitingBroadcast`, allocations can be `MintRight` and
   UTXOs carry `derivation_index`.
-- rgb-lib pinned to `rgb-lib-bfa` tag `v0.3.0-beta.7-upstream-dev-bfa.8`,
-  with its exact RGB revisions from public `rgb-protocol` repositories.
+- rgb-lib pinned to the crates.io release `=0.3.0-beta.8`, instead of
+  tracking the `master` branch of its git repository.
+- Receives list one transport endpoint (the first configured proxy): rgb-lib
+  now refuses more, because each proxy enforces the invoice quota on its own.
+- Receives pass `Whatever` as the new rgb-lib receive amount policy, which keeps
+  the previous behaviour of accepting any amount.
+- New rgb-lib error variants are classified: `AssetIdMismatch` and
+  `NoReceiveAmount` are 4xx, `SendCancelled` and `WalletAlreadyOpen` are 409,
+  and `WalletRestoreIncomplete` is a 500.
 - Docker builds support the private upstream dependencies listed in README.
 - Updated error mapping, EVM chain configuration and transfer queries for bfa.8.
 - Transfer responses expose `change_utxos`; BFA assets include `known_circulating_supply`.

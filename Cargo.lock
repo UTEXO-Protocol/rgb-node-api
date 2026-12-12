@@ -264,7 +264,7 @@ version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1973cfbc1a2daf9cf550e74e1f088c28e7f7d8c1e1418fb6c9dc5184b7e84c99"
 dependencies = [
- "crypto-common 0.2.2",
+ "crypto-common",
  "inout",
 ]
 
@@ -712,18 +712,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "baid64"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6cb4a8b2f1afee4ef00a190b260ad871842b93206177b59631fecd325d48d538"
-dependencies = [
- "amplify",
- "base64 0.22.1",
- "mnemonic",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "base58ck"
 version = "0.1.101"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -828,9 +816,9 @@ dependencies = [
 
 [[package]]
 name = "bdk_wallet"
-version = "3.2.0"
+version = "3.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "163ec032e0a5a795ded2a7e47fc40a887c75743326483147e4465159c53abdc4"
+checksum = "a15477ebc2798b7715aa03051e08d715e1f71f6dbcfdf9c065d1c7f0194ed8d4"
 dependencies = [
  "bdk_chain",
  "bdk_tx",
@@ -958,16 +946,7 @@ dependencies = [
  "cc",
  "cfg-if",
  "constant_time_eq 0.4.2",
- "cpufeatures 0.3.1",
-]
-
-[[package]]
-name = "block-buffer"
-version = "0.10.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
-dependencies = [
- "generic-array",
+ "cpufeatures",
 ]
 
 [[package]]
@@ -1089,7 +1068,7 @@ checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
 dependencies = [
  "cfg-if",
  "cipher",
- "cpufeatures 0.3.1",
+ "cpufeatures",
  "rand_core 0.10.1",
 ]
 
@@ -1125,8 +1104,8 @@ version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
 dependencies = [
- "block-buffer 0.12.1",
- "crypto-common 0.2.2",
+ "block-buffer",
+ "crypto-common",
  "inout",
 ]
 
@@ -1295,15 +1274,6 @@ checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
 name = "cpufeatures"
-version = "0.2.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "cpufeatures"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
@@ -1367,16 +1337,6 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
 name = "crypto-common"
-version = "0.1.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
-dependencies = [
- "generic-array",
- "typenum",
-]
-
-[[package]]
-name = "crypto-common"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
@@ -1400,9 +1360,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
 dependencies = [
  "cfg-if",
- "cpufeatures 0.3.1",
+ "cpufeatures",
  "curve25519-dalek-derive",
- "digest 0.11.3",
+ "digest",
  "fiat-crypto",
  "rustc_version",
  "subtle",
@@ -1518,23 +1478,13 @@ dependencies = [
 
 [[package]]
 name = "digest"
-version = "0.10.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
-dependencies = [
- "block-buffer 0.10.4",
- "crypto-common 0.1.7",
-]
-
-[[package]]
-name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
- "block-buffer 0.12.1",
+ "block-buffer",
  "const-oid",
- "crypto-common 0.2.2",
+ "crypto-common",
  "ctutils",
 ]
 
@@ -1578,7 +1528,7 @@ checksum = "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
 dependencies = [
  "curve25519-dalek",
  "ed25519",
- "sha2 0.11.2",
+ "sha2",
  "subtle",
 ]
 
@@ -1601,7 +1551,7 @@ dependencies = [
  "byteorder",
  "libc",
  "log",
- "rustls 0.23.46",
+ "rustls 0.23.48",
  "serde",
  "serde_json",
  "webpki-roots 1.0.12",
@@ -2129,7 +2079,7 @@ version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"
 dependencies = [
- "digest 0.11.3",
+ "digest",
 ]
 
 [[package]]
@@ -2227,7 +2177,7 @@ dependencies = [
  "http 1.5.0",
  "hyper",
  "hyper-util",
- "rustls 0.23.46",
+ "rustls 0.23.48",
  "tokio",
  "tokio-rustls",
  "tower-service",
@@ -2494,32 +2444,34 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jiff"
-version = "1.0.3"
+version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
+checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "wasm-bindgen",
 ]
 
 [[package]]
 name = "jiff-core"
-version = "1.0.2"
+version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d44c923edf2bf456a982253f1a9ee1f6e89e421dffd0065d9b9a581da0def58f"
+checksum = "b1f918f02a7e79250969f68b51dd20caaf737427f9d48d66067690338cbce62c"
 dependencies = [
  "log",
 ]
 
 [[package]]
 name = "jiff-static"
-version = "1.0.3"
+version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4996f71e569e3a3e32b925c28ef8f0027dc30bb1d594b33eeda409eea185f5c8"
+checksum = "b59343d353d716f83000dd6cb7aad197cdb44001e4ada78d71f93d4e57bb851b"
 dependencies = [
  "jiff-core",
  "proc-macro2",
@@ -2785,7 +2737,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "69b6441f590336821bb897fb28fc622898ccceb1d6cea3fde5ea86b090c4de98"
 dependencies = [
  "cfg-if",
- "digest 0.11.3",
+ "digest",
 ]
 
 [[package]]
@@ -3162,7 +3114,7 @@ version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "112d82ceb8c5bf524d9af484d4e4970c9fd5a0cc15ba14ad93dccd28873b0629"
 dependencies = [
- "digest 0.11.3",
+ "digest",
  "hmac",
 ]
 
@@ -3232,7 +3184,7 @@ version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e2d0073b297041425c7c3df6eb4792d598a15323fe63346852b092eca02904c"
 dependencies = [
- "cpufeatures 0.3.1",
+ "cpufeatures",
  "universal-hash",
 ]
 
@@ -3398,7 +3350,7 @@ dependencies = [
  "quinn-proto",
  "quinn-udp",
  "rustc-hash",
- "rustls 0.23.46",
+ "rustls 0.23.48",
  "socket2",
  "thiserror 2.0.21",
  "tokio",
@@ -3420,7 +3372,7 @@ dependencies = [
  "rand_pcg",
  "ring",
  "rustc-hash",
- "rustls 0.23.46",
+ "rustls 0.23.48",
  "rustls-pki-types",
  "slab",
  "thiserror 2.0.21",
@@ -3641,7 +3593,7 @@ dependencies = [
  "percent-encoding",
  "pin-project-lite",
  "quinn",
- "rustls 0.23.46",
+ "rustls 0.23.48",
  "rustls-pki-types",
  "rustls-platform-verifier",
  "serde",
@@ -3661,75 +3613,103 @@ dependencies = [
 
 [[package]]
 name = "rgb-aluvm"
-version = "0.11.2-rc.2"
+version = "0.11.2-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b78fedbfaec4a68039a203ec33e8833be53a74c29d57f859bec1733ba50469d"
+checksum = "8ab69dea608b9d81f095d213e9d1f1b9c7b170e2c0b78623679b89484c355a50"
 dependencies = [
  "amplify",
- "baid64",
+ "amplify_apfloat",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "blake3",
  "half",
  "rgb-ascii-armor",
+ "rgb-baid64",
  "rgb-strict-encoding",
  "rgb-strict-types",
  "ripemd",
  "serde",
- "sha2 0.11.2",
+ "sha2",
  "wasm-bindgen",
 ]
 
 [[package]]
 name = "rgb-ascii-armor"
-version = "1.0.6"
+version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14d91be12a8f72d4b0b0afc4be8ed837649c58229a35ee43fb608c30ade63acd"
+checksum = "8a280fd376f6e9842249313b981c8ade776959a9116a36150f23f100160c0ba3"
 dependencies = [
  "amplify",
- "baid64",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "base85",
+ "rgb-baid64",
  "rgb-strict-encoding",
- "sha2 0.11.2",
+ "sha2",
+]
+
+[[package]]
+name = "rgb-baid64"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9c1c17893a845b991690aa4397d94e27812c5631d1c1eacb6c6e08cae8a211b"
+dependencies = [
+ "amplify",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
+ "base64 0.22.1",
+ "mnemonic",
+ "sha2",
 ]
 
 [[package]]
 name = "rgb-consensus"
-version = "0.11.2-rc.2"
+version = "0.11.2-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "450f12427716cce58e2b5ecf2b32a5551d9d90d5a670504ae79cd42ce15a26de"
+checksum = "8506cb74da59812395dd70e21eb47800aad0951929ddf3515bb933f009693654"
 dependencies = [
  "amplify",
- "baid64",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "base85",
  "bitcoin",
- "chrono",
  "daggy",
  "getrandom 0.2.17",
  "getrandom 0.3.4",
  "hex-conservative 1.3.0",
+ "jiff",
  "rand 0.9.5",
  "rgb-aluvm",
  "rgb-ascii-armor",
+ "rgb-baid64",
  "rgb-strict-encoding",
  "rgb-strict-types",
  "ripemd",
  "secp256k1 0.33.1",
  "serde",
- "sha2 0.11.2",
+ "sha2",
  "wasm-bindgen",
 ]
 
 [[package]]
 name = "rgb-invoicing"
-version = "0.11.2-rc.2"
+version = "0.11.2-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "536cdbcb88a9503b6810799714f5fa9195c56476b41e9480af8173d11c9f7b33"
+checksum = "b9caf7238b7f5437d19bcfaaea387ba15832e9dd1b23a198498dedffff983116"
 dependencies = [
  "amplify",
- "baid64",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "fast32",
  "fluent-uri",
  "indexmap",
  "percent-encoding",
+ "rgb-baid64",
  "rgb-consensus",
  "rgb-strict-encoding",
  "rgb-strict-types",
@@ -3738,10 +3718,15 @@ dependencies = [
 
 [[package]]
 name = "rgb-lib"
-version = "0.3.0-beta.7"
-source = "git+https://github.com/RGB-Tools/rgb-lib?branch=master#f4971e0165c2ed35ca74e65e3fd0071e4eed7f2d"
+version = "0.3.0-beta.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8fbd0f4029c401ae437014b7a81c74d98e9bd6e8b5ad24669448d385ac718046"
 dependencies = [
  "amplify",
+ "amplify_apfloat",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "base64 0.23.1",
  "bdk_electrum",
  "bdk_esplora",
@@ -3762,13 +3747,13 @@ dependencies = [
  "rgb-schemas",
  "rgb-strict-encoding",
  "rgb-strict-types",
- "rustls 0.23.46",
+ "rustls 0.23.48",
  "scrypt",
  "sea-orm",
  "sea-query",
  "serde",
  "serde_json",
- "sha2 0.11.2",
+ "sha2",
  "slog",
  "slog-async",
  "slog-term",
@@ -3784,8 +3769,9 @@ dependencies = [
 
 [[package]]
 name = "rgb-lib-migration"
-version = "0.3.0-beta.5"
-source = "git+https://github.com/RGB-Tools/rgb-lib?branch=master#f4971e0165c2ed35ca74e65e3fd0071e4eed7f2d"
+version = "0.3.0-beta.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fff6f8adf61d73481348856ce993ebef9c72840f53b9265ca7e8660411afaf52"
 dependencies = [
  "sea-orm-migration",
  "tokio",
@@ -3821,18 +3807,21 @@ dependencies = [
 
 [[package]]
 name = "rgb-ops"
-version = "0.11.2-rc.2"
+version = "0.11.2-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33b258717fe6ae3d008f04996d162b10f12e14e287adbbe0bc44dd6d8da20d57"
+checksum = "d189cd8b1e316256a9d8763bfb1a648cfb058ffbc23d91993b436c6596125a5d"
 dependencies = [
  "amplify",
- "baid64",
- "chrono",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "electrum-client",
  "esplora-client",
  "getrandom 0.3.4",
+ "jiff",
  "rgb-aluvm",
  "rgb-ascii-armor",
+ "rgb-baid64",
  "rgb-consensus",
  "rgb-invoicing",
  "rgb-strict-encoding",
@@ -3844,11 +3833,14 @@ dependencies = [
 
 [[package]]
 name = "rgb-psbt-utils"
-version = "0.11.2-rc.2"
+version = "0.11.2-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e7c47eb29264ed6a3bf47d1f535fee1510df6d74a9d2890d94793759d2ddd34"
+checksum = "d54b7451ad3b79cfe94cf832ecdd76fa0b1c8637ed892383224b8b4085945cca"
 dependencies = [
  "amplify",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "getrandom 0.3.4",
  "rgb-ops",
  "rgb-strict-encoding",
@@ -3858,9 +3850,9 @@ dependencies = [
 
 [[package]]
 name = "rgb-schemas"
-version = "0.11.2-rc.2"
+version = "0.11.2-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb7e4f3e7b61939d22f105e4a9f34e3d68a612e995bf69dc71f4355067d2c34c"
+checksum = "6b26d63309a67b593b2b52fc0c2b50ea72a7dd382bdb12eea4bf111cd1f84079"
 dependencies = [
  "amplify",
  "rgb-aluvm",
@@ -3870,11 +3862,14 @@ dependencies = [
 
 [[package]]
 name = "rgb-strict-encoding"
-version = "1.0.6"
+version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37ae05007406dbf411ad79debab06ca8e142449f65443d0c9b20f01d11cec593"
+checksum = "ed3c8d98c07e3eb070644128d650d3e7600a0f7b4ec126bd32875b58c3a75adf"
 dependencies = [
  "amplify",
+ "amplify_apfloat",
+ "amplify_derive",
+ "amplify_num",
  "bitcoin",
  "rgb-strict-encoding-derive",
  "serde",
@@ -3883,9 +3878,9 @@ dependencies = [
 
 [[package]]
 name = "rgb-strict-encoding-derive"
-version = "1.0.6"
+version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c03ab63c54d58c0064505372bc94722a6bfe8e1a79669d693a4c8af322ff9a81"
+checksum = "207ee7e9050c7253c736b8c181630db80c8b2f065c49f314330451b995b88a44"
 dependencies = [
  "amplify_syn",
  "heck 0.5.0",
@@ -3896,19 +3891,21 @@ dependencies = [
 
 [[package]]
 name = "rgb-strict-types"
-version = "1.0.6"
+version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8bac2b3084d65f5c6c5595b4554c2b0156f8d7b71bbabed86b1069f6d2800e49"
+checksum = "5edf0b98cbf8da6401715998b3a7ed942b8341aee0dbef89c41d68ace9a51378"
 dependencies = [
  "amplify",
- "baid64",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "indexmap",
  "rgb-ascii-armor",
+ "rgb-baid64",
  "rgb-strict-encoding",
  "serde",
  "serde_json",
- "serde_yaml",
- "sha2 0.11.2",
+ "sha2",
  "toml 0.8.23",
  "wasm-bindgen",
 ]
@@ -3933,7 +3930,7 @@ version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4dd4211456b4172d7e44261920c25acf07367c4f04bb5f5d54fc21b090d9b159"
 dependencies = [
- "digest 0.11.3",
+ "digest",
 ]
 
 [[package]]
@@ -3970,7 +3967,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "915e33dccbe7deb2b8a342dc4c517503fe85e0230ddbae40a4fb0220493dad9b"
 dependencies = [
  "mime_guess",
- "sha2 0.11.2",
+ "sha2",
  "walkdir",
 ]
 
@@ -4046,14 +4043,13 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.46"
+version = "0.23.48"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
+checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
 dependencies = [
  "aws-lc-rs",
  "log",
  "once_cell",
- "ring",
  "rustls-pki-types",
  "rustls-webpki 0.103.17",
  "subtle",
@@ -4093,7 +4089,7 @@ dependencies = [
  "jni",
  "log",
  "once_cell",
- "rustls 0.23.46",
+ "rustls 0.23.48",
  "rustls-native-certs",
  "rustls-platform-verifier-android",
  "rustls-webpki 0.103.17",
@@ -4187,7 +4183,7 @@ dependencies = [
  "password-hash",
  "pbkdf2",
  "salsa20",
- "sha2 0.11.2",
+ "sha2",
 ]
 
 [[package]]
@@ -4267,8 +4263,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "04469c4a54e7271fe3fe2b8140102a2cd2eb7e48129a3afcd013b9909ddebc3c"
 dependencies = [
  "chrono",
- "clap",
- "dotenvy",
  "glob",
  "indoc",
  "regex",
@@ -4303,8 +4297,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "07970137dbbed6daf56a2429db349abfb68ed1c79206957c30d4a0e9ea808c08"
 dependencies = [
  "async-trait",
- "clap",
- "dotenvy",
  "sea-orm",
  "sea-orm-cli",
  "sea-schema",
@@ -4619,38 +4611,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "serde_yaml"
-version = "0.9.34+deprecated"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a8b1a1a2ebf674015cc02edccce75287f1a0130d394307b36743c2f5d504b47"
-dependencies = [
- "indexmap",
- "itoa",
- "ryu",
- "serde",
- "unsafe-libyaml",
-]
-
-[[package]]
 name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
 dependencies = [
  "cfg-if",
- "cpufeatures 0.3.1",
- "digest 0.11.3",
-]
-
-[[package]]
-name = "sha2"
-version = "0.10.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
-dependencies = [
- "cfg-if",
- "cpufeatures 0.2.17",
- "digest 0.10.7",
+ "cpufeatures",
+ "digest",
 ]
 
 [[package]]
@@ -4660,8 +4628,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5b0e5c7d67bc53f435386b2130fdc900488c5703770f6d8a4633060e34288a27"
 dependencies = [
  "cfg-if",
- "cpufeatures 0.3.1",
- "digest 0.11.3",
+ "cpufeatures",
+ "digest",
 ]
 
 [[package]]
@@ -4827,10 +4795,9 @@ dependencies = [
  "memchr",
  "percent-encoding",
  "rust_decimal",
- "rustls 0.23.46",
  "serde",
  "serde_json",
- "sha2 0.11.2",
+ "sha2",
  "smallvec",
  "thiserror 2.0.21",
  "time",
@@ -4839,7 +4806,6 @@ dependencies = [
  "tracing",
  "url",
  "uuid",
- "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -4870,7 +4836,7 @@ dependencies = [
  "quote",
  "serde",
  "serde_json",
- "sha2 0.11.2",
+ "sha2",
  "sqlx-core",
  "sqlx-mysql",
  "sqlx-postgres",
@@ -4891,7 +4857,7 @@ dependencies = [
  "bytes",
  "chrono",
  "crc",
- "digest 0.11.3",
+ "digest",
  "dotenvy",
  "either",
  "futures-core",
@@ -4902,7 +4868,7 @@ dependencies = [
  "rust_decimal",
  "serde",
  "sha1",
- "sha2 0.11.2",
+ "sha2",
  "sqlx-core",
  "thiserror 2.0.21",
  "time",
@@ -4938,7 +4904,7 @@ dependencies = [
  "rust_decimal",
  "serde",
  "serde_json",
- "sha2 0.11.2",
+ "sha2",
  "smallvec",
  "sqlx-core",
  "stringprep",
@@ -5352,7 +5318,7 @@ version = "0.26.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c9cc2678c2cdd569ef8215e2afd7954ada2ae20b4fdd2c5fe6139a3b02d105db"
 dependencies = [
- "rustls 0.23.46",
+ "rustls 0.23.48",
  "tokio",
 ]
 
@@ -5653,15 +5619,9 @@ version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f4987bdc12753382e0bec4a65c50738ffaabc998b9cdd1f952fb5f39b0048a96"
 dependencies = [
- "crypto-common 0.2.2",
+ "crypto-common",
  "ctutils",
 ]
-
-[[package]]
-name = "unsafe-libyaml"
-version = "0.2.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861"
 
 [[package]]
 name = "untrusted"
@@ -6276,9 +6236,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.8.2"
+version = "9.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d8dbe089cf6b0448b78f5fc50139ab5aaa40d08ac07cdc1baf2c13add35fcce"
+checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
 dependencies = [
  "constant_time_eq 0.6.2",
  "crc32fast",

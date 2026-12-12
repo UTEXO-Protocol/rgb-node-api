@@ -1733,6 +1733,10 @@ paths:
   /wallet/blindreceive:
     post:
       summary: Generate Invoice
+      description: >-
+        Create a blinded-UTXO invoice. Set `quota` above 1 to make it reusable:
+        one invoice then accepts several payments, each with its own transfer,
+        instead of needing a new invoice for every deposit.
       operationId: generate_invoice_wallet_blindreceive_post
       parameters:
         - name: xpub-van
@@ -3576,6 +3580,32 @@ components:
           description: >-
             Invoice lifetime in seconds. Omitted or `null` defaults to 7200.
           default: 7200
+        quota:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          title: Quota
+          description: >-
+            Transfers this invoice can receive. Omitted, `null` or 1 makes a
+            single-use invoice; more makes it reusable, so the same invoice
+            accepts several payments, each with its own transfer. rgb-lib needs
+            transport endpoints for a reusable invoice; this node always sets
+            its proxy as the one endpoint.
+          default: 1
+        receive_amount_policy:
+          type: string
+          enum:
+            - Whatever
+            - Exact
+            - AtLeast
+          title: Receive Amount Policy
+          description: >-
+            Amount enforcement for this invoice. `Whatever` (default) accepts
+            any amount; `Exact` fails a transfer paying a different amount;
+            `AtLeast` fails one paying less. `Exact` and `AtLeast` need a
+            non-zero amount in `assignment`, otherwise the request fails with
+            400 `NoReceiveAmount`. A mint is always checked as `Exact`.
+          default: Whatever
       type: object
       additionalProperties: false
       title: RgbInvoiceRequestModel

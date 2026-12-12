@@ -52,6 +52,14 @@ pub struct Config {
     /// `allow_server_signing` is set.
     #[serde(default)]
     pub server_signing_token: Option<SecretString>,
+    /// Reuse the first vanilla address for `get_address` and the BTC change.
+    /// Faster sync, less privacy. Fixed at wallet creation. Off by default.
+    #[serde(default)]
+    pub address_reuse_vanilla: bool,
+    /// Reuse the first colored address for `create_utxos` and the RGB change.
+    /// Same tradeoff and rules as `address_reuse_vanilla`.
+    #[serde(default)]
+    pub address_reuse_colored_auto: bool,
 }
 
 impl Config {

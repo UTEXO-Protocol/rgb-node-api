@@ -51,6 +51,18 @@ pub struct ReceiveReq {
     pub duration_seconds: Option<u32>,
     #[serde(default = "default_min_confirmations")]
     pub min_confirmations: u8,
+    /// Payments this invoice can receive: 1 (default) is single use, more is
+    /// reusable. Reuse needs a transport endpoint, and the node always sets its proxy.
+    #[serde(default)]
+    pub quota: Option<u32>,
+    /// Amount enforcement. `Whatever` (default) accepts any amount, as before;
+    /// `Exact` and `AtLeast` need a non-zero amount in `assignment`.
+    #[serde(default = "default_receive_amount_policy")]
+    pub receive_amount_policy: rgb_lib::ReceiveAmountPolicy,
+}
+
+fn default_receive_amount_policy() -> rgb_lib::ReceiveAmountPolicy {
+    rgb_lib::ReceiveAmountPolicy::Whatever
 }
 
 const DEFAULT_RECEIVE_DURATION_SECS: u32 = 7200;
@@ -361,6 +373,37 @@ mod tests {
             }))
             .unwrap();
             assert_eq!(req.duration_seconds(), duration);
+        }
+    }
+
+    #[test]
+    fn receive_quota_defaults_to_a_single_use_invoice() {
+        for (body, expected) in [
+            (serde_json::json!({}), None),
+            (serde_json::json!({"quota": null}), None),
+            (serde_json::json!({"quota": 1}), Some(1)),
+            (serde_json::json!({"quota": 3}), Some(3)),
+        ] {
+            let req: ReceiveReq = serde_json::from_value(body).unwrap();
+            assert_eq!(req.quota, expected);
+        }
+    }
+
+    #[test]
+    fn receive_amount_policy_defaults_to_whatever() {
+        let req: ReceiveReq = serde_json::from_value(serde_json::json!({})).unwrap();
+        assert_eq!(
+            req.receive_amount_policy,
+            rgb_lib::ReceiveAmountPolicy::Whatever
+        );
+        for (name, expected) in [
+            ("Whatever", rgb_lib::ReceiveAmountPolicy::Whatever),
+            ("Exact", rgb_lib::ReceiveAmountPolicy::Exact),
+            ("AtLeast", rgb_lib::ReceiveAmountPolicy::AtLeast),
+        ] {
+            let req: ReceiveReq =
+                serde_json::from_value(serde_json::json!({"receive_amount_policy": name})).unwrap();
+            assert_eq!(req.receive_amount_policy, expected);
         }
     }
 
