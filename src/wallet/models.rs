@@ -114,7 +114,7 @@ pub struct IssueNiaReq {
 /// `IssueAssetIfaRequestModel` in the API spec.
 #[derive(serde::Deserialize)]
 pub struct IssueIfaReq {
-    pub ticker: String,
+    pub ticker: Option<String>,
     pub name: String,
     #[serde(default)]
     pub precision: u8,
@@ -128,7 +128,7 @@ pub struct IssueIfaReq {
 
 #[derive(serde::Deserialize)]
 pub struct IssueBfaReq {
-    pub ticker: String,
+    pub ticker: Option<String>,
     pub name: String,
     #[serde(default)]
     pub precision: u8,
@@ -594,6 +594,47 @@ mod request_tests {
         body["recipient"]["expiration_timestamp"] = serde_json::json!(1234);
         let req: MintBeginReq = serde_json::from_value(body).unwrap();
         assert_eq!(req.recipient.expiration_timestamp, Some(1234));
+    }
+
+    #[test]
+    fn ifa_and_bfa_tickers_are_optional_and_preserved() {
+        let ifa: IssueIfaReq = serde_json::from_value(serde_json::json!({
+            "name": "IFA",
+            "amounts": [1],
+        }))
+        .unwrap();
+        assert_eq!(ifa.ticker, None);
+        let ifa: IssueIfaReq = serde_json::from_value(serde_json::json!({
+            "ticker": null,
+            "name": "IFA",
+            "amounts": [1],
+        }))
+        .unwrap();
+        assert_eq!(ifa.ticker, None);
+        let ifa: IssueIfaReq = serde_json::from_value(serde_json::json!({
+            "ticker": "ABC",
+            "name": "IFA",
+            "amounts": [1],
+        }))
+        .unwrap();
+        assert_eq!(ifa.ticker.as_deref(), Some("ABC"));
+
+        let bfa_body = serde_json::json!({
+            "name": "BFA",
+            "mint_rights": 1,
+            "chain_id": 1,
+            "contract_address": "0x0",
+        });
+        let bfa: IssueBfaReq = serde_json::from_value(bfa_body.clone()).unwrap();
+        assert_eq!(bfa.ticker, None);
+        let mut null_body = bfa_body.clone();
+        null_body["ticker"] = serde_json::Value::Null;
+        let bfa: IssueBfaReq = serde_json::from_value(null_body).unwrap();
+        assert_eq!(bfa.ticker, None);
+        let mut ticker_body = bfa_body;
+        ticker_body["ticker"] = serde_json::json!("ABC");
+        let bfa: IssueBfaReq = serde_json::from_value(ticker_body).unwrap();
+        assert_eq!(bfa.ticker.as_deref(), Some("ABC"));
     }
 
     #[test]

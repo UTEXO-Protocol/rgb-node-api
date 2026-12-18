@@ -178,6 +178,10 @@ paths:
   /wallet/createutxosend:
     post:
       summary: Create Utxos End
+      description: >-
+        Broadcast the signed UTXO-creation transaction. A PSBT from a dry run,
+        an unknown operation, or a transaction that failed and was deleted
+        returns 404 UnknownTransfer and broadcasts nothing.
       operationId: create_utxos_end_wallet_createutxosend_post
       parameters:
         - name: xpub-van
@@ -215,6 +219,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
@@ -389,7 +395,7 @@ paths:
         Issue an IFA on existing colorable UTXOs. The amounts allocate initial
         tokens and inflation_amounts allocate rights to create more tokens later.
         This creates the contract without a Bitcoin transaction or client signature.
-        IFA is unavailable on mainnet.
+        IFA is unavailable on mainnet. The ticker is optional, 1 to 16 Unicode characters, and need not be uppercase.
       parameters:
         - name: xpub-van
           in: header
@@ -437,7 +443,7 @@ paths:
       summary: Issue BFA
       operationId: issue_bfa_wallet_issueassetbfa_post
       description: >-
-        Issue a BFA with zero initial supply and the requested mint rights. The EVM chain and bridge address are committed in genesis. Requires BFA support and free colorable UTXOs.
+        Issue a BFA with zero initial supply and the requested mint rights. The EVM chain and bridge address are committed in genesis. Requires BFA support and free colorable UTXOs. The ticker is optional, 1 to 16 Unicode characters.
       parameters:
         - name: xpub-van
           in: header
@@ -593,7 +599,7 @@ paths:
       summary: Begin Link
       operationId: link_begin_wallet_linkbegin_post
       description: >-
-        Prepare a link to another RGB contract using the wallet's link right. An asset can be linked only once. With dry_run, batch_transfer_idx is null and no pending transfer is reserved; PSBT and transfer files are still produced.
+        Prepare a link to another RGB contract using the wallet's link right. An asset can be linked only once. With dry_run, nothing is saved: batch_transfer_idx and details.fascia_path are null, no pending transfer is reserved, and the returned PSBT cannot be used with linkend (404 UnknownTransfer).
       parameters:
         - name: xpub-van
           in: header
@@ -645,7 +651,7 @@ paths:
       summary: End Link
       operationId: link_end_wallet_linkend_post
       description: >-
-        Complete a signed link transaction. The target contract is recorded in asset metadata and a link consignment is produced.
+        Complete a signed link transaction. The target contract is recorded in asset metadata and a link consignment is produced. A PSBT from a dry run, an unknown operation, or a batch that failed and was deleted returns 404 UnknownTransfer and broadcasts nothing.
       parameters:
         - name: xpub-van
           in: header
@@ -697,7 +703,7 @@ paths:
       summary: Inflate Begin
       operationId: inflate_begin_wallet_inflatebegin_post
       description: >-
-        Prepare a PSBT creating more IFA tokens in this wallet by spending its inflation rights. Each inflation_amounts entry creates a separate allocation. Sign it and pass it to `/wallet/inflateend`.
+        Prepare a PSBT creating more IFA tokens in this wallet by spending its inflation rights. Each inflation_amounts entry creates a separate allocation. Repeated recipient IDs return 400 invalid_recipient (RecipientIDDuplicated). Sign it and pass it to `/wallet/inflateend`.
       parameters:
         - name: xpub-van
           in: header
@@ -750,7 +756,9 @@ paths:
       operationId: inflate_end_wallet_inflateend_post
       description: >-
         Broadcast the signed PSBT returned by `/wallet/inflatebegin` and record
-        the inflation.
+        the inflation. A PSBT from a dry run, an unknown operation, or a batch
+        that failed and was deleted returns 404 UnknownTransfer and broadcasts
+        nothing.
       parameters:
         - name: xpub-van
           in: header
@@ -898,6 +906,11 @@ paths:
   /wallet/sendend:
     post:
       summary: Send End
+      description: >-
+        Complete a signed send. Only an Initiated send can be ended; any other
+        status returns 409 CannotEndTransfer before any proxy call or broadcast.
+        An unknown operation or a batch that failed and was deleted returns 404
+        UnknownTransfer and broadcasts nothing.
       operationId: send_end_wallet_sendend_post
       parameters:
         - name: xpub-van
@@ -937,6 +950,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
@@ -997,7 +1012,7 @@ paths:
   /wallet/sendbtcend:
     post:
       summary: Send BTC End
-      description: Finalize and broadcast a BTC send with the client-signed PSBT.
+      description: Finalize and broadcast a BTC send with the client-signed PSBT. A PSBT from a dry run, an unknown operation, or a transaction that failed and was deleted returns 404 UnknownTransfer and broadcasts nothing.
       operationId: send_btc_end_wallet_sendbtcend_post
       parameters:
         - name: xpub-van
@@ -1035,6 +1050,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -1209,7 +1226,7 @@ paths:
       summary: Burn End
       operationId: burn_end_wallet_burnend_post
       description: >-
-        Broadcast the signed burn PSBT. The burn consignment is then available from `/wallet/getconsignment` with the returned TXID.
+        Broadcast the signed burn PSBT. The burn consignment is then available from `/wallet/getconsignment` with the returned TXID. A PSBT from a dry run, an unknown operation, or a batch that failed and was deleted returns 404 UnknownTransfer and broadcasts nothing.
       parameters:
         - name: xpub-van
           in: header
@@ -1359,7 +1376,7 @@ paths:
       summary: Inspect PSBT
       operationId: inspect_psbt_wallet_inspectpsbt_post
       description: >-
-        Inspect Bitcoin inputs, outputs, fee, partial signatures and ownership relative to this wallet. Does not sign, broadcast or validate RGB transitions.
+        Inspect Bitcoin inputs, outputs, fee, partial signatures and ownership relative to this wallet. Does not sign, broadcast or validate RGB transitions. fee_sat is null when outputs exceed inputs; amounts or totals above MAX_MONEY return 400 InvalidPsbt.
       parameters:
         - name: xpub-van
           in: header
@@ -2331,10 +2348,11 @@ components:
       title: AssetCfa
     IssueAssetBfaRequestModel:
       type: object
-      required: [ticker, name, mint_rights, chain_id, contract_address]
+      required: [name, mint_rights, chain_id, contract_address]
       properties:
         ticker:
-          type: string
+          type: [string, 'null']
+          description: Optional ticker, 1 to 16 Unicode characters.
         name:
           type: string
         precision:
@@ -2418,6 +2436,7 @@ components:
         dry_run:
           type: boolean
           default: false
+          description: Validate only; nothing is saved and the PSBT cannot be ended.
     LinkBeginResult:
       type: object
       required: [psbt, batch_transfer_idx, details]
@@ -2434,8 +2453,8 @@ components:
       required: [fascia_path, min_confirmations, entropy]
       properties:
         fascia_path:
-          type: string
-          description: Fascia file path on the server.
+          type: [string, 'null']
+          description: Fascia file path on the server, or null for a dry run, which saves nothing.
         min_confirmations:
           type: integer
         entropy:
@@ -2512,8 +2531,11 @@ components:
           type: integer
           minimum: 0
         fee_sat:
-          type: integer
+          type: [integer, 'null']
           minimum: 0
+          description: >-
+            Fee in satoshis, or null when outputs exceed inputs in an
+            unfinished PSBT.
         signature_count:
           type: integer
           minimum: 0
@@ -2712,8 +2734,9 @@ components:
           type: string
           title: Asset Id
         ticker:
-          type: string
+          type: [string, 'null']
           title: Ticker
+          description: Ticker of the asset, or null when it has none.
         name:
           type: string
           title: Name
@@ -2767,8 +2790,9 @@ components:
           type: string
           title: Asset Id
         ticker:
-          type: string
+          type: [string, 'null']
           title: Ticker
+          description: Ticker of the asset, or null when it has none.
         name:
           type: string
           title: Name
@@ -3184,8 +3208,8 @@ components:
       type: object
       properties:
         ticker:
-          type: string
-          description: Uppercase asset ticker.
+          type: [string, 'null']
+          description: Optional ticker, 1 to 16 Unicode characters; need not be uppercase.
         name:
           type: string
         precision:
@@ -3217,7 +3241,6 @@ components:
             - type: 'null'
           description: Optional reject-list service URL committed to the asset.
       required:
-        - ticker
         - name
         - amounts
       title: IssueAssetIfaRequestModel
