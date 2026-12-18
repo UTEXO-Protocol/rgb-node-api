@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-18
+
 ### Breaking
 
 - BFA asset responses no longer include `initial_supply`; use `known_circulating_supply`.
