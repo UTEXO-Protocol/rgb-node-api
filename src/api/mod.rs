@@ -462,7 +462,7 @@ mod tests {
             ("/wallet/inspectpsbt", "psbt", json!({"psbt": "unused"})),
             (
                 "/wallet/issueassetbfa",
-                "ticker",
+                "name",
                 json!({"ticker": "BFA", "name": "BFA", "mint_rights": 1, "chain_id": 31337, "contract_address": "unused"}),
             ),
             (
