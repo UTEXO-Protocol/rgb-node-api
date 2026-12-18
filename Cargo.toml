@@ -1,7 +1,7 @@
 [package]
 edition = "2024"
 name = "rgb-node-api"
-version = "0.2.0"
+version = "0.2.2"
 default-run = "rgb-node-api"
 
 [workspace]
