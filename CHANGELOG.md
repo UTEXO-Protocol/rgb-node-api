@@ -5,6 +5,50 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Breaking
+
+- Upgraded rgb-lib to `0.3.0-beta.9`. IFA and BFA have new schema IDs, so IFA/BFA
+  assets held with rgb-lib `0.3.0-beta.8` are not recognised after upgrading.
+  Before upgrading, move those assets to a wallet that stays on beta.8, and
+  finish or fail their pending transfers. NIA, CFA and UDA are not affected.
+- `/wallet/inspectpsbt` returns `fee_sat: null` when outputs exceed inputs in an
+  unfinished PSBT, and rejects amounts or totals above `MAX_MONEY` with 400
+  `invalid_psbt` (`InvalidPsbt`).
+- `/wallet/issueassetifa` and `/wallet/issueassetbfa` responses return
+  `ticker: null` for assets without a ticker.
+
+### Added
+
+- `/wallet/issueassetifa` and `/wallet/issueassetbfa` accept an optional
+  `ticker` of 1 to 16 Unicode characters, else 400 `bad_input`
+  (`InvalidTicker`). Omitted or null means no ticker; requests that include a
+  ticker are unchanged. IFA tickers no longer require uppercase; NIA and UDA
+  keep their ticker rules.
+- `/wallet/linkbegin` describes dry-run results: nothing is saved,
+  `batch_transfer_idx` and `details.fascia_path` are null, and the PSBT cannot
+  be ended with `/wallet/linkend`.
+
+### Changed
+
+- rgb-lib pinned to the crates.io release `=0.3.0-beta.9`.
+- Dry-run link begins no longer write transfer files or reserve a transfer;
+  `/wallet/linkend` returns 404 `UnknownTransfer` for a dry-run PSBT.
+- `/wallet/sendend` ends only an `Initiated` send; any other status returns 409
+  `conflict` (`CannotEndTransfer`) before any proxy call or broadcast. Ending a
+  dry-run, unknown, or failed-and-deleted operation returns 404 `not_found`
+  (`UnknownTransfer`) and broadcasts nothing; `/wallet/mintend` still completes a
+  mint whose batch was deleted.
+- One-step server-signing routes (`/wallet/send`, `/wallet/burn`,
+  `/wallet/inflate`, `/wallet/sendbtc`, `/wallet/createutxos`) now perform a real
+  begin.
+- Error classification keeps its existing groups: `InvalidTicker` and
+  `InvalidPsbt` are 400 `bad_input`/`invalid_psbt`, `RecipientIDDuplicated` is
+  400 `invalid_recipient`, `UnknownTransfer` is 404 `not_found`, and
+  `CannotEndTransfer` is 409 `conflict`.
+- Includes rgb-lib beta.9 safety fixes for backups, PSBT and send amount
+  validation, Electrum confirmations, released transaction validation, and
+  multisig operations.
+
 ## [0.2.2] - 2026-12-18
 
 ### Breaking

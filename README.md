@@ -90,7 +90,20 @@ headers.
 ## API Reference
 
 Swagger UI is available at `/_swagger`; the OpenAPI specification is at
-`/_swagger/swagger.yaml`. The API and signing CLI use rgb-lib `0.3.0-beta.8`.
+`/_swagger/swagger.yaml`. The API and signing CLI use rgb-lib `0.3.0-beta.9`.
+
+IFA and BFA tickers are optional, 1 to 16 Unicode characters; IFA tickers need
+not be uppercase, while NIA and UDA keep their ticker rules. Omit `ticker` or
+send `null` for no ticker, and responses return `ticker: null` for such assets.
+`/wallet/linkbegin` with `dry_run: true` saves nothing and returns
+`batch_transfer_idx: null` and `details.fascia_path: null`; its PSBT returns 404
+`UnknownTransfer` from `/wallet/linkend`. `/wallet/sendend` ends only an
+`Initiated` send; any other status returns 409 `CannotEndTransfer` without
+broadcasting. Ending a dry-run, unknown, or failed-and-deleted operation returns
+404 `UnknownTransfer`. `/wallet/inflatebegin` returns 400 `invalid_recipient`
+(`RecipientIDDuplicated`) for repeated recipient IDs. `/wallet/inspectpsbt`
+returns `fee_sat: null` when outputs exceed inputs and rejects amounts or totals
+above MAX_MONEY with 400 `InvalidPsbt`.
 
 ### System
 
