@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Breaking
 
+- Remove `bfa_enabled`; BFA is enabled by setting all four optional `eth_*`
+  fields. Leave all four unset to keep BFA disabled. On mainnet BFA also needs
+  `allow_reckless_schemas = true`.
 - Upgraded rgb-lib to `0.3.0-beta.9`. IFA and BFA have new schema IDs, so IFA/BFA
   assets held with rgb-lib `0.3.0-beta.8` are not recognised after upgrading.
   Before upgrading, move those assets to a wallet that stays on beta.8, and
@@ -27,6 +30,9 @@ All notable changes to this project are documented here. The format follows
 - `/wallet/linkbegin` describes dry-run results: nothing is saved,
   `batch_transfer_idx` and `details.fascia_path` are null, and the PSBT cannot
   be ended with `/wallet/linkend`.
+- `allow_reckless_schemas` config option enables BFA on Bitcoin mainnet. The
+  setting is recorded in the wallet manifest at creation; use a fresh wallet
+  after changing it.
 
 ### Changed
 

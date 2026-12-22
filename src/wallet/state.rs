@@ -111,7 +111,7 @@ impl RgbWalletState {
                 address_reuse_colored_auto: config.address_reuse_colored_auto,
                 max_allocations_per_utxo: max_allocations_per_utxo.unwrap_or(5),
                 supported_schemas: config.supported_schemas()?,
-                allow_reckless_schemas: false,
+                allow_reckless_schemas: config.allow_reckless_schemas,
             },
             keys,
         )?;
