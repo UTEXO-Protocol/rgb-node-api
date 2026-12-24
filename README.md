@@ -56,12 +56,16 @@ btc_rpc_user = "dev"
 btc_rpc_password = "dev"
 indexer_address = "tcp://127.0.0.1:50001"
 proxy_address = ["rpc://127.0.0.1:3000/json-rpc"]
-# Optional BFA (non-mainnet): EVM RPC must serve finalized bridge state.
-# bfa_enabled = true
-# eth_rpc_url = "http://127.0.0.1:8545"
-# eth_chain_id = 11155111
+# Optional BFA: uncomment all four eth_* fields to enable BFA.
+# The EVM RPC must serve the bridge's finalized state.
+# Example: bridge on Arbitrum One.
+# eth_rpc_url = "https://arb1.arbitrum.io/rpc"
+# eth_chain_id = 42161
 # eth_min_mint_lock_blocks = 2
-# eth_max_mint_lock_blocks = 1000
+# eth_max_mint_lock_blocks = 20000
+# BFA on Bitcoin mainnet only: rgb-lib treats the schema as reckless there.
+# Recorded in the wallet manifest at creation; use a fresh wallet after changing it.
+# allow_reckless_schemas = false
 # Optional, PRIVATE DEPLOYMENTS ONLY. Needs a build with
 # `cargo build --features server-signing` (not in the default build).
 # The node can then keep a wallet's keys in memory (POST /wallet/init) and sign
@@ -78,10 +82,16 @@ proxy_address = ["rpc://127.0.0.1:3000/json-rpc"]
 # address_reuse_colored_auto = false
 ```
 
-For BFA, all four `eth_*` fields are required. Choose the mint lock bounds for
+BFA is enabled when all four optional `eth_*` fields are set; leave all of
+them unset to leave BFA disabled. `eth_rpc_url` is read-only and must serve
+the configured chain (`eth_chain_id`) including the `finalized` block tag and
+bridge contract state; it does not need keys. Choose the mint lock bounds for
 your EVM chain's block time. The maximum bounds how long a received mint can
-reserve a UTXO, plus finalization time; it must be at least the minimum.
-A minimum below 2 acts as 2; a maximum below 2 rejects all mints.
+reserve a UTXO, plus finalization time; it must be at least the minimum. A
+minimum below 2 acts as 2; a maximum below 2 rejects all mints. On Bitcoin
+mainnet BFA additionally needs `allow_reckless_schemas = true`; IFA stays
+unavailable on mainnet. The setting is recorded in the wallet manifest at
+creation; use a fresh wallet after changing it.
 
 Wallets are not configured in the file — they are registered at runtime via
 `POST /wallet/register` with the `xpub-van`, `xpub-col`, and `master-fingerprint`

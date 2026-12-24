@@ -39,8 +39,11 @@ pub struct Config {
     pub eth_min_mint_lock_blocks: Option<u64>,
     #[serde(default)]
     pub eth_max_mint_lock_blocks: Option<u64>,
+    /// Allow BFA on Bitcoin mainnet. rgb-lib treats BFA as reckless on mainnet;
+    /// set this only if you know what you are doing. Recorded in the wallet
+    /// manifest at creation.
     #[serde(default)]
-    pub bfa_enabled: bool,
+    pub allow_reckless_schemas: bool,
     /// Allow full wallets: `/wallet/init` keeps the keys in the node's memory
     /// and `/wallet/send`, `/burn`, `/inflate`, `/sendbtc` and `/createutxos`
     /// sign inside the node. Off by default. Needs a build with the
@@ -88,10 +91,20 @@ impl Config {
         diff == 0
     }
 
+    /// Whether the optional BFA EVM configuration is present.
+    fn has_evm_config(&self) -> bool {
+        self.eth_rpc_url
+            .as_deref()
+            .is_some_and(|url| !url.trim().is_empty())
+            || self.eth_chain_id.is_some()
+            || self.eth_min_mint_lock_blocks.is_some()
+            || self.eth_max_mint_lock_blocks.is_some()
+    }
+
     pub fn supported_schemas(&self) -> Result<Vec<AssetSchema>, rgb_lib::Error> {
         let mut schemas = vec![AssetSchema::Nia];
-        if self.bfa_enabled {
-            if self.net() == BitcoinNetwork::Mainnet {
+        if self.has_evm_config() {
+            if self.net() == BitcoinNetwork::Mainnet && !self.allow_reckless_schemas {
                 return Err(rgb_lib::Error::CannotUseSchemaOnMainnet {
                     asset_schema: AssetSchema::Bfa,
                 });
@@ -106,16 +119,18 @@ impl Config {
     }
 
     pub fn evm_chains(&self) -> Result<HashMap<u64, EvmChain>, rgb_lib::Error> {
-        if !self.bfa_enabled {
+        if !self.has_evm_config() {
             return Ok(HashMap::new());
         }
         let rpc_url = self
             .eth_rpc_url
-            .as_ref()
-            .filter(|url| !url.trim().is_empty())
+            .as_deref()
+            .map(str::trim)
+            .filter(|url| !url.is_empty())
             .ok_or_else(|| rgb_lib::Error::InvalidEvmRpcUrl {
                 details: "BFA requires eth_rpc_url".into(),
-            })?;
+            })?
+            .to_owned();
         let chain_id = self
             .eth_chain_id
             .ok_or_else(|| rgb_lib::Error::InvalidEvmChain {
@@ -213,30 +228,23 @@ mod tests {
     }
 
     #[test]
-    fn bfa_is_explicit_and_requires_an_rpc() {
+    fn bfa_is_enabled_by_complete_evm_config() {
         assert_eq!(
             Config::default().supported_schemas().unwrap(),
             vec![AssetSchema::Nia]
         );
         assert!(Config::default().evm_chains().unwrap().is_empty());
+
         let mut cfg = Config {
-            bfa_enabled: true,
-            network: "mainnet".into(),
+            network: "regtest".into(),
             eth_rpc_url: Some("http://127.0.0.1:31014".into()),
-            eth_chain_id: Some(11155111),
             ..Default::default()
         };
-        assert!(matches!(
-            cfg.supported_schemas(),
-            Err(rgb_lib::Error::CannotUseSchemaOnMainnet { .. })
-        ));
-        cfg.network = "regtest".into();
+        assert!(cfg.supported_schemas().is_err());
         cfg.eth_rpc_url = None;
-        cfg.eth_chain_id = None;
+        cfg.eth_chain_id = Some(11155111);
         assert!(cfg.supported_schemas().is_err());
         cfg.eth_rpc_url = Some("http://127.0.0.1:31014".into());
-        assert!(cfg.supported_schemas().is_err());
-        cfg.eth_chain_id = Some(11155111);
         assert!(cfg.supported_schemas().is_err());
         cfg.eth_min_mint_lock_blocks = Some(2);
         assert!(cfg.supported_schemas().is_err());
@@ -256,18 +264,44 @@ mod tests {
                 }
             )])
         );
+
         let unused = Config {
-            eth_rpc_url: Some("http://127.0.0.1:31014".into()),
-            eth_chain_id: Some(11155111),
+            network: "mainnet".into(),
+            allow_reckless_schemas: true,
             ..Default::default()
         };
+        assert_eq!(unused.supported_schemas().unwrap(), vec![AssetSchema::Nia]);
         assert!(unused.evm_chains().unwrap().is_empty());
+    }
+
+    #[test]
+    fn bfa_on_mainnet_needs_allow_reckless_schemas() {
+        let mut cfg = Config {
+            network: "mainnet".into(),
+            eth_rpc_url: Some("https://arb1.arbitrum.io/rpc".into()),
+            eth_chain_id: Some(42161),
+            eth_min_mint_lock_blocks: Some(2),
+            eth_max_mint_lock_blocks: Some(1000),
+            ..Default::default()
+        };
+        assert!(matches!(
+            cfg.supported_schemas(),
+            Err(rgb_lib::Error::CannotUseSchemaOnMainnet { .. })
+        ));
+        cfg.allow_reckless_schemas = true;
+        assert_eq!(
+            cfg.supported_schemas().unwrap(),
+            vec![AssetSchema::Nia, AssetSchema::Bfa]
+        );
+        assert_eq!(
+            cfg.evm_chains().unwrap().get(&42161).unwrap().rpc_url,
+            "https://arb1.arbitrum.io/rpc"
+        );
     }
 
     #[test]
     fn bfa_rejects_inconsistent_mint_lock_bounds() {
         let mut cfg = Config {
-            bfa_enabled: true,
             network: "regtest".into(),
             eth_rpc_url: Some("http://127.0.0.1:8545".into()),
             eth_chain_id: Some(31337),
